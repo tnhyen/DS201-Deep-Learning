@@ -1,0 +1,36 @@
+.DS_Store
+__MACOSX/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# dữ liệu: lưu ở Google Drive / Kaggle Dataset, không push
+small-PhoMT/
+data/
+datasets/
+*.zip
+
+# checkpoint và output huấn luyện (chỉ commit bản rút gọn trong results/)
+outputs/
+outputs_smoke/
+checkpoints/
+*.pth
+*.pt
+*.tmp
+
+# results/ chỉ chứa số liệu tổng hợp; mọi file có câu thật của PhoMT (dự đoán, câu minh họa,
+# attention heatmap), vocabulary và checkpoint chỉ lưu ở Kaggle / Drive
+results/**/test_predictions.json
+results/**/test_samples.json
+results/**/*vocab*.json
+results/**/*attention*.png
+results/**/run_info.json
+results/**/status.json
+
+# code mẫu của giảng viên, chỉ giữ ở máy
+Sample/
+
+# secrets
+.env
+kaggle.json

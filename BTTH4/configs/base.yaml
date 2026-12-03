@@ -1,0 +1,29 @@
+seed: 42
+
+data:
+  data_dir: small-PhoMT          # thư mục chứa 3 file json, ghi đè bằng --data_dir
+  train_file: small-train.json
+  dev_file: small-dev.json
+  test_file: small-test.json
+  src_language: english
+  tgt_language: vietnamese
+  max_train_len: 100             # cắt câu train dài hơn 100 token (kể cả <bos>, <eos>); dev/test giữ nguyên
+  min_freq: 1                    # giữ toàn bộ từ của tập train
+
+model:
+  embedding_dim: 256
+  hidden_size: 256               # đề bài: hidden size 256
+  num_layers: 3                  # đề bài: 3 lớp LSTM cho encoder và 3 lớp cho decoder
+  dropout: 0.1
+  luong_score: dot               # dot | general (chỉ dùng cho Bài 3)
+
+train:
+  batch_size: 32
+  eval_batch_size: 64
+  learning_rate: 0.001
+  max_epochs: 30
+  patience: 5
+  grad_clip: 1.0
+  teacher_forcing_ratio: 1.0
+  max_decode_len: 200
+  num_workers: 2
