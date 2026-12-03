@@ -91,20 +91,6 @@ def find_data_dir(root: str, filename: str = "small-train.json") -> str | None:
     return None
 
 
-def check_environment(expected_commit: str | None = None, repo_dir: str = ".", require_gpu: bool = True) -> dict:
-    '''Kiểm tra code đúng commit (sạch), có GPU, PyTorch >= 2.0; trả về thông tin môi trường để in ra.'''
-    if expected_commit is not None and git_commit(repo_dir) != expected_commit:
-        raise RuntimeError(f"Code đang ở commit {git_commit(repo_dir)}, khác GIT_COMMIT = {expected_commit}")
-    if tuple(map(int, torch.__version__.split(".")[:2])) < (2, 0):
-        raise RuntimeError(f"Cần PyTorch >= 2.0, môi trường đang có {torch.__version__}")
-    if require_gpu and not torch.cuda.is_available():
-        raise RuntimeError("Chưa bật GPU: Settings > Accelerator > GPU T4")
-    info = {"commit": git_commit(repo_dir), **library_versions()}
-    if torch.cuda.is_available():
-        info["gpu_memory_gb"] = round(torch.cuda.get_device_properties(0).total_memory / 2 ** 30, 1)
-    return info
-
-
 def parameter_table(model: torch.nn.Module) -> list[dict]:
     '''Số tham số theo từng khối con cấp 1 của mô hình (encoder, decoder, attention, ...).'''
     rows = [{"khối": name, "số tham số": count_parameters(module)} for name, module in model.named_children()

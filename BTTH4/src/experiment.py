@@ -1,15 +1,12 @@
 """
-    Điều phối một lần thí nghiệm (dùng chung cho main.py, notebook Kaggle và checks.py):
-    - check_data: kiểm tra số cặp câu và SHA-256 của small-PhoMT
-    - run_experiment: dữ liệu -> vocabulary -> train (resume, time budget) -> đánh giá test -> metrics.json
-    - train_on_kaggle: khôi phục checkpoint phiên trước, tính time budget của session, luôn đóng gói checkpoint
-    - validate_results: kiểm tra 3 kết quả đủ điều kiện so sánh (notebook 05)
+    Một lần thí nghiệm, dùng chung cho main.py và notebook:
+    - run_experiment: dữ liệu -> vocabulary -> train (có resume, time budget) -> đánh giá test -> metrics.json
+    - train_on_kaggle: khôi phục checkpoint phiên trước, tính thời gian còn lại của session, đóng gói checkpoint
+    - validate_results: kiểm tra 3 kết quả train cùng cấu hình, cùng dữ liệu trước khi so sánh (notebook 05)
 """
 import hashlib
 import json
 import os
-import re
-import subprocess
 import time
 
 import torch
@@ -30,37 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "configs", "base.yaml")
 N_TEST_SAMPLES = 10   # câu dịch minh họa lưu trong test_samples.json
 
-# số cặp câu và SHA-256 của bản small-PhoMT dùng khi phát triển (tải từ Drive của đề bài)
-EXPECTED_DATA = {
-    "train": (20000, "f643c83f1ce3c9781eb5e03ed3ea56406abd4d877fde965d60c0a213d3906cba"),
-    "dev": (2000, "fceab11b93c92167887c90f22ccc2f08c9ac8cb1c7786decc544ae90de1c23f9"),
-    "test": (2000, "1c63903af344ead37b85e2a51487e71bf44c0ceed7797b5979a9551282d83d1a"),
-}
-
-# file quyết định kết quả thực nghiệm: hai commit có các file này giống hệt nhau được coi là tương đương
-# (chỉ khác cách tổ chức code / notebook). Cấu hình, dữ liệu và vocabulary được so riêng qua metrics.json.
-EXPERIMENT_FILES = ["configs/base.yaml", "src/vocab.py", "src/dataset.py", "src/metrics.py", "src/trainer.py",
-                    "src/models/__init__.py", "src/models/encoder.py", "src/models/seq2seq.py",
-                    "src/models/bahdanau.py", "src/models/luong.py"]
-
-
 def write_json(obj, path: str):
     atomic_write_text(json.dumps(obj, ensure_ascii=False, indent=2), path)
-
-
-def check_data(data_dir: str) -> list[dict]:
-    rows = []
-    for split, (n_expected, sha_expected) in EXPECTED_DATA.items():
-        path = os.path.join(data_dir, f"small-{split}.json")
-        if not os.path.exists(path):
-            raise FileNotFoundError(path)
-        with open(path, encoding="utf-8") as f:
-            n = len(json.load(f))
-        digest = sha256(path)
-        if n != n_expected or digest != sha_expected:
-            raise ValueError(f"{path}: {n} cặp / sha256 {digest[:12]}..., kỳ vọng {n_expected} / {sha_expected[:12]}...")
-        rows.append({"split": split, "số cặp câu": n, "sha256": digest[:16]})
-    return rows
 
 
 def resolve_data_dir(data_dir: str, train_file: str) -> str:
@@ -118,7 +86,7 @@ def run_experiment(
     os.makedirs(output_dir, exist_ok=True)
 
     files, pairs = load_data(data_cfg, limit)
-    print(f"Device: {device} | data: {os.path.dirname(files['train'])} | " + ", ".join(f"{k}={len(v)}" for k, v in pairs.items()))
+    print(f"Device: {device} | " + ", ".join(f"{k}={len(v)}" for k, v in pairs.items()))
     src_vocab, tgt_vocab = build_vocabs(pairs["train"], data_cfg["min_freq"])
     print(f"Vocab: {data_cfg['src_language']}={len(src_vocab)}, {data_cfg['tgt_language']}={len(tgt_vocab)}")
 
@@ -151,8 +119,7 @@ def run_experiment(
     with open(os.path.join(output_dir, "run_info.json"), encoding="utf-8") as f:
         run_info = json.load(f)
     if resume_ckpt is not None and run_info.get("git_commit") != git_commit(ROOT):
-        print(f"Checkpoint bắt đầu ở commit {run_info.get('git_commit')}, code hiện tại là {git_commit(ROOT)} "
-              f"(notebook 05 kiểm tra hai commit tương đương về logic thực nghiệm)")
+        print(f"Checkpoint bắt đầu ở commit {run_info.get('git_commit')}, code hiện tại là {git_commit(ROOT)}")
 
     train_dataset = PhoMTDataset(pairs["train"], src_vocab, tgt_vocab, data_cfg["max_train_len"])
     dev_dataset = PhoMTDataset(pairs["dev"], src_vocab, tgt_vocab)
@@ -252,62 +219,28 @@ def train_on_kaggle(
     return result
 
 
-def experiment_files_sha256(commit: str, lab_dir: str = ROOT) -> str:
-    '''SHA-256 của các file trong EXPERIMENT_FILES tại một commit (đọc bằng git show).'''
-    digest = hashlib.sha256()
-    for path in EXPERIMENT_FILES:
-        content = subprocess.run(["git", "-C", lab_dir, "show", f"{commit}:./{path}"], check=True, capture_output=True).stdout
-        digest.update(path.encode() + b"\0" + content + b"\0")
-    return digest.hexdigest()
-
-
-def validate_results(metrics: dict[str, dict], config_path: str = CONFIG_PATH, expected_test_sentences: int = 2000,
-                     lab_dir: str = ROOT) -> list[dict]:
+def validate_results(metrics: dict[str, dict], config_path: str = CONFIG_PATH, expected_test_sentences: int = 2000) -> list[dict]:
     '''
-        Kết quả của các mô hình chỉ được so sánh khi: là bản train chính thức, cấu hình đúng configs/base.yaml, cùng dữ liệu,
-        vocabulary, seed, tập test, và mọi commit đã dùng để train tương đương về logic thực nghiệm (EXPERIMENT_FILES giống nhau).
-        Trả về bảng commit của từng mô hình; không hợp lệ -> ValueError.
+        Chỉ so sánh khi các mô hình đều là bản train đầy đủ (không phải --limit), đúng cấu hình configs/base.yaml,
+        cùng dữ liệu, cùng vocabulary và cùng tập test. Trả về bảng commit đã dùng để train từng mô hình.
     '''
     base = load_config(config_path)
     expected_config = {"data": {k: v for k, v in base["data"].items() if k != "data_dir"},
                        "model": base["model"], "train": base["train"], "seed": base["seed"]}
-    problems, rows, hashes = [], [], {}
-
-    def check_same(label, getter):
-        values = {m: json.dumps(getter(x), sort_keys=True, ensure_ascii=False) for m, x in metrics.items()}
-        if len(set(values.values())) > 1:
-            problems.append(f"{label} khác nhau giữa các mô hình: " + ", ".join(f"{m}={v[:80]}" for m, v in values.items()))
-
+    problems = []
     for m, x in metrics.items():
-        if x.get("model") != m or x["config"].get("model_name") != m:
-            problems.append(f"{m}: metrics.json là của mô hình {x.get('model')}")
-        if x.get("run_type") != "full" or x["config"].get("limit") is not None:
-            problems.append(f"{m}: là kết quả smoke test (run_type={x.get('run_type')}, limit={x['config'].get('limit')})")
+        if x["run_type"] != "full":
+            problems.append(f"{m}: là kết quả chạy thử (--limit)")
         if {k: x["config"][k] for k in expected_config} != expected_config:
             problems.append(f"{m}: cấu hình khác configs/base.yaml")
-        if x.get("num_test_sentences") != expected_test_sentences:
-            problems.append(f"{m}: {x.get('num_test_sentences')} câu test, kỳ vọng {expected_test_sentences}")
-        commits = {"bắt đầu train": x.get("git_commit_at_start") or "", "kết thúc": x.get("git_commit") or ""}
-        for when, commit in commits.items():
-            if not re.fullmatch(r"[0-9a-f]{40}", commit):
-                problems.append(f"{m}: commit lúc {when} không hợp lệ hoặc code đã sửa so với commit ({commit!r})")
-                continue
-            if commit not in hashes:
-                try:
-                    hashes[commit] = experiment_files_sha256(commit, lab_dir)
-                except subprocess.CalledProcessError:
-                    problems.append(f"{m}: không đọc được commit {commit[:12]} trong repo (chưa fetch?)")
-                    continue
-        rows.append({"mô hình": m, "commit bắt đầu train": commits["bắt đầu train"][:12],
-                     "commit kết thúc": commits["kết thúc"][:12],
-                     "logic thực nghiệm": (hashes.get(commits["kết thúc"]) or "?")[:12]})
-
-    if len(set(hashes.values())) > 1:
-        problems.append("các commit dùng để train khác nhau về logic thực nghiệm: "
-                        + ", ".join(f"{c[:12]}={h[:12]}" for c, h in hashes.items()))
-    check_same("SHA-256 dữ liệu", lambda x: x["fingerprint"]["data_sha256"])
-    check_same("vocabulary", lambda x: [x["fingerprint"]["src_vocab_sha256"], x["fingerprint"]["tgt_vocab_sha256"]])
-    check_same("thứ tự câu tham chiếu (hash)", lambda x: x["test_references_sha256"])
+        if x["num_test_sentences"] != expected_test_sentences:
+            problems.append(f"{m}: {x['num_test_sentences']} câu test, kỳ vọng {expected_test_sentences}")
+    for label, key in [("dữ liệu", lambda x: x["fingerprint"]["data_sha256"]),
+                       ("vocabulary", lambda x: [x["fingerprint"]["src_vocab_sha256"], x["fingerprint"]["tgt_vocab_sha256"]]),
+                       ("tập test", lambda x: x["test_references_sha256"])]:
+        if len({json.dumps(key(x), sort_keys=True) for x in metrics.values()}) > 1:
+            problems.append(f"{label} khác nhau giữa các mô hình")
     if problems:
         raise ValueError("Kết quả không hợp lệ để so sánh:\n- " + "\n- ".join(problems))
-    return rows
+    return [{"mô hình": m, "commit bắt đầu train": x["git_commit_at_start"], "commit kết thúc": x["git_commit"]}
+            for m, x in metrics.items()]

@@ -31,112 +31,69 @@ Câu train dài hơn 100 token bị cắt (70 câu tiếng Việt, 25 câu tiế
 BTTH4/
 ├── configs/base.yaml        # siêu tham số
 ├── src/
-│   ├── vocab.py             # tokenize, Vocab (train-only, thứ tự ID cố định, SHA-256), encode/decode
+│   ├── vocab.py             # tokenize, Vocab (chỉ từ tập train), encode / decode
 │   ├── dataset.py           # đọc JSON, PhoMTDataset, collate_fn (padding)
-│   ├── metrics.py           # ROUGE-L (LCS) hỗ trợ tiếng Việt có dấu, ROUGE-L theo độ dài câu
-│   ├── trainer.py           # train/evaluate, early stopping, kiểm tra + chạy tiếp từ checkpoint, dịch 1 câu
-│   ├── experiment.py        # 1 lần thí nghiệm: kiểm tra dữ liệu → train → test → metrics.json; train trên Kaggle; kiểm tra kết quả trước khi so sánh
-│   ├── checkpoint.py        # atomic save, đóng gói / khôi phục checkpoint (thư mục hoặc zip)
-│   ├── plots.py             # biểu đồ loss/ROUGE-L, attention heatmap
-│   ├── utils.py             # seed, device, config, SHA-256, git commit, môi trường, số tham số
-│   └── models/
-│       ├── encoder.py       # Encoder LSTM dùng chung
-│       ├── seq2seq.py       # Bài 1 (lớp cha: teacher forcing + greedy predict)
-│       ├── bahdanau.py      # Bài 2
-│       └── luong.py         # Bài 3
+│   ├── models/
+│   │   ├── encoder.py       # Encoder LSTM dùng chung
+│   │   ├── seq2seq.py       # Bài 1 (lớp cha: teacher forcing + greedy decoding)
+│   │   ├── bahdanau.py      # Bài 2
+│   │   └── luong.py         # Bài 3
+│   ├── trainer.py           # train / evaluate, early stopping, lưu và chạy tiếp từ checkpoint
+│   ├── metrics.py           # ROUGE-L (LCS), giữ nguyên chữ tiếng Việt có dấu
+│   ├── experiment.py        # 1 lần thí nghiệm: dữ liệu → train → test → metrics.json
+│   ├── checkpoint.py        # lưu an toàn, đóng gói / khôi phục checkpoint
+│   ├── plots.py             # biểu đồ loss / ROUGE-L, attention heatmap
+│   └── utils.py             # seed, device, config, số tham số
 ├── notebooks/
-│   ├── 01_data_analysis.ipynb   # kiểm tra dữ liệu, độ dài câu, vocabulary, OOV
-│   ├── 02_seq2seq.ipynb         # Bài 1: giới thiệu → môi trường → dữ liệu → mô hình → huấn luyện → đánh giá
-│   ├── 03_bahdanau.ipynb        # Bài 2 (như trên, thêm attention heatmap)
-│   ├── 04_luong.ipynb           # Bài 3 (như trên, thêm attention heatmap)
-│   ├── 05_comparison.ipynb      # so sánh 3 bài từ results/
-│   └── raw/                     # notebook tải nguyên từ Kaggle, chưa lọc (.gitignore chặn)
-├── tests/                   # unit test: vocab, dataset, mô hình, ROUGE-L, checkpoint, resume, lọc notebook, kiểm tra kết quả
-├── results/                 # chỉ số liệu tổng hợp: metrics, history, config, biểu đồ (giải nén từ Kaggle)
-├── main.py                  # chạy 1 bài từ dòng lệnh: train → chọn best theo dev → test
-├── checks.py                # kiểm tra trước khi train: unit test, overfit 32 cặp câu, smoke test
-├── clean_notebook.py        # lọc notebook đã chạy trên Kaggle trước khi commit
+│   ├── 01_data_analysis.ipynb   # phân tích dữ liệu: độ dài câu, vocabulary, OOV
+│   ├── 02_seq2seq.ipynb         # Bài 1
+│   ├── 03_bahdanau.ipynb        # Bài 2
+│   ├── 04_luong.ipynb           # Bài 3
+│   └── 05_comparison.ipynb      # so sánh 3 bài
+├── tests/                   # unit test
+├── results/                 # metrics, history, biểu đồ của từng bài (tải từ Kaggle)
+├── main.py                  # chạy 1 bài bằng dòng lệnh
+├── checks.py                # unit test + overfit 32 cặp câu trước khi train
 └── requirements.txt
 ```
 
+Notebook 02–04 có cùng bố cục: giới thiệu mô hình → chuẩn bị môi trường → dữ liệu → xây dựng mô hình → huấn luyện → đánh giá
+(loss, ROUGE-L, biểu đồ, câu dịch minh họa, attention heatmap).
+
 ## Chạy
 
-### Kaggle
+### Trên Kaggle
 
-**Chuẩn bị** (làm 1 lần): upload 3 file small-PhoMT thành Kaggle Dataset riêng tư. Mỗi bài một notebook Kaggle import từ
-`notebooks/02_seq2seq.ipynb`, `03_bahdanau.ipynb`, `04_luong.ipynb`; *Settings*: **GPU T4**, **Internet On**; *Add Input* dataset vừa tạo.
-Notebook tự tìm dữ liệu trong `/kaggle/input` và kiểm tra số cặp câu + SHA-256 (`check_data`).
+1. Upload 3 file small-PhoMT thành Kaggle Dataset (riêng tư).
+2. Import notebook `02_seq2seq` / `03_bahdanau` / `04_luong`, bật **GPU T4** và **Internet**, *Add Input* dataset ở bước 1.
+3. Chạy bằng *Save Version → Save & Run All*. Notebook clone code về đúng commit `GIT_COMMIT` ở ô đầu tiên.
+4. Tải `results_<model>.zip` về, giải nén vào `results/<model>/`. Tải notebook đã chạy (có output) về thay cho notebook trong `notebooks/`,
+   xem lại output trước khi push. Khi có đủ 3 bài thì chạy `05_comparison.ipynb`.
 
-Ô đầu notebook có 3 biến:
+**Train tiếp khi hết giờ.** Một session Kaggle tối đa 12 giờ. Checkpoint (`last.pth`, `best.pth`) được lưu sau mỗi epoch; trước mỗi epoch, nếu
+không đủ thời gian (chừa 1 giờ cho đánh giá test và lưu output) thì dừng và đóng gói `checkpoints_<model>.zip`. Để train tiếp: tạo version mới,
+*Add Input* output của version trước, điền `OLD_CHECKPOINT` (thư mục `outputs/<model>` hoặc file zip đó) rồi chạy lại. Kết quả giống như train liền một lần.
+Nếu checkpoint đã train xong, notebook chỉ nạp best model và đánh giá lại.
 
-- `MODEL`: `seq2seq` / `bahdanau` / `luong`.
-- `GIT_COMMIT`: commit hash đầy đủ của source code. Notebook clone repo về đúng commit này và kiểm tra code sạch (`check_environment`);
-  commit được ghi vào `metrics.json` (`git_commit_at_start`, `git_commit`) và hiện trong bảng kết quả của notebook.
-- `OLD_CHECKPOINT`: để trống khi train mới; điền đường dẫn checkpoint của phiên trước khi train tiếp (xem bên dưới).
+**Không push lên GitHub**: dataset, checkpoint, vocabulary, file câu dịch đầy đủ (`test_predictions.json`); `.gitignore` đã chặn các file này.
 
-**Kiểm tra trước khi train chính thức** (tách khỏi notebook huấn luyện, chạy 1 lần trên GPU, ví dụ trong một notebook nháp):
-
-```python
-!git clone -q https://github.com/tnhyen/DS201-Deep-Learning.git && cd DS201-Deep-Learning && git checkout -q <GIT_COMMIT>
-%cd DS201-Deep-Learning/BTTH4
-!python checks.py                       # cả 3 mô hình; hoặc --models bahdanau, --only unit overfit
-```
-
-`checks.py` lần lượt chạy: unit test; overfit 32 cặp câu thật (ROUGE-L phải ≥ 0.9); smoke test gồm (1) 200 cặp câu × 1 epoch qua toàn bộ pipeline,
-(2) đóng gói checkpoint → khôi phục vào thư mục mới → train tiếp tới epoch 2, (3) 1 epoch trên dữ liệu đầy đủ để in thời gian 1 epoch,
-GPU memory cao nhất và ước lượng thời gian 30 epoch. Sai ở bước nào thì dừng với exit code 1. Muốn kiểm tra khôi phục qua 2 session:
-`--restore_from <output của lần chạy trước>/checks/<model>/pipeline/<model>`.
-
-**Train chính thức**: *Save Version → Save & Run All (Commit)* để Kaggle lưu `/kaggle/working` thành output của version.
-Ô huấn luyện gọi `train_on_kaggle` (`src/experiment.py`):
-
-1. `last.pth`, `best.pth`, config, vocabulary, `run_info.json`, `history.csv` được ghi atomic vào `outputs/<model>/` ở cuối **mỗi epoch**.
-2. Time budget: trước **mỗi** epoch ước lượng thời gian 1 epoch (1.2 × epoch lâu nhất đã chạy, kể cả trước khi resume), không bắt đầu epoch mới nếu
-   vượt hạn = 12 giờ − 1 giờ dự phòng (đánh giá test, đóng gói, Kaggle lưu output) − thời gian session đã dùng.
-3. Luôn đóng gói `checkpoints_<model>.zip` (kể cả khi train lỗi giữa chừng). Nếu hết giờ, notebook báo lỗi ở ô huấn luyện sau khi đã lưu checkpoint.
-
-**Train tiếp ở session sau**: tạo version mới, *Add Input* output của version trước (hoặc Dataset / Drive chứa `checkpoints_<model>.zip`),
-điền `OLD_CHECKPOINT` = thư mục `outputs/<model>` hoặc file zip đó, rồi chạy lại. Code chỉ chạy tiếp khi cấu hình, hash dữ liệu và hash vocabulary
-khớp checkpoint; kết quả giống train liền mạch. Nếu checkpoint đã train xong, notebook không train thêm mà chỉ nạp best model và đánh giá lại.
-Có thể train tiếp bằng commit mới hơn nếu commit đó không đổi logic thực nghiệm (xem phần so sánh), cả 2 commit đều được ghi lại.
-
-**Đưa kết quả lên GitHub**
-
-1. `results_<model>.zip` (metrics, history, config, biểu đồ loss / ROUGE-L) → giải nén vào `BTTH4/results/<model>/`.
-2. Notebook đã chạy: trong version đã chạy xong, tải file `.ipynb` có output về `notebooks/raw/` (thư mục bị `.gitignore` chặn), rồi lọc:
-
-   ```bash
-   python clean_notebook.py notebooks/raw/03_bahdanau.ipynb notebooks/03_bahdanau.ipynb
-   ```
-
-   Giữ nguyên source (kể cả `GIT_COMMIT`) và output: log train / dev từng epoch, loss, ROUGE-L, bảng, biểu đồ, thông tin GPU, 5 câu dịch minh họa
-   và 3 attention heatmap (ô có tag `phomt-examples`). Chỉ bỏ: các dòng câu dev in trong log train, tên tài khoản trong đường dẫn
-   `/kaggle/input/datasets/<owner>/`, id dataset / kernel trong metadata, các lần cập nhật trung gian của thanh tiến trình. Ngoài ô minh họa,
-   nếu output còn đoạn 6 từ liên tiếp trùng câu của small-PhoMT thì script dừng và không ghi file.
-3. Khi đủ 3 bài, chạy `05_comparison.ipynb` ở máy, rồi commit `results/` và notebook đã lọc.
-
-**Không push**: dataset, checkpoint (`*.pth`, `checkpoints_*.zip`), vocabulary, `test_predictions.json` / `test_samples.json` (đủ 2.000 câu dịch),
-`run_info.json`, `status.json`; `.gitignore` chặn các file này.
-
-### Local / dòng lệnh
+### Trên máy (dòng lệnh)
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover -s tests -t .
-python checks.py --data_dir small-PhoMT --timing_limit 500   # unit + overfit + smoke (không có GPU thì giới hạn bước đo thời gian)
-python main.py --model seq2seq  --config configs/base.yaml --data_dir small-PhoMT
-python main.py --model bahdanau --config configs/base.yaml --data_dir small-PhoMT
-python main.py --model luong    --config configs/base.yaml --data_dir small-PhoMT
+python checks.py --data_dir small-PhoMT                                   # unit test + overfit 32 cặp câu
+python main.py --model luong --data_dir small-PhoMT --limit 200 --max_epochs 1   # chạy thử nhanh
+python main.py --model seq2seq  --data_dir small-PhoMT
+python main.py --model bahdanau --data_dir small-PhoMT
+python main.py --model luong    --data_dir small-PhoMT
 ```
 
-Tham số khác: `--output_dir` (mặc định `outputs/`), `--max_epochs`, `--batch_size`, `--limit N` (chỉ lấy N cặp mỗi tập, đánh dấu `run_type: smoke`),
-`--device`, `--time_budget_hours`, `--no_resume` (xóa kết quả cũ của mô hình đó trong `output_dir` rồi train lại).
-Chạy lại cùng lệnh khi đã có `last.pth` sẽ train tiếp; được phép tăng `--max_epochs`, đổi các tham số khác thì bị từ chối.
+Tham số khác: `--output_dir` (mặc định `outputs/`), `--max_epochs`, `--batch_size`, `--limit N` (chỉ lấy N cặp mỗi tập, dùng để chạy thử),
+`--device`, `--time_budget_hours`, `--no_resume`. Chạy lại cùng lệnh khi đã có `last.pth` sẽ train tiếp.
 
-Mỗi lần chạy ghi vào `outputs/<model>/`: `best.pth`, `last.pth`, `src_vocab.json`, `tgt_vocab.json`, `config.yaml`, `run_info.json`,
-`history.csv` (train loss, dev loss, dev ROUGE-L theo epoch), `status.json`, `test_predictions.json`, `test_samples.json` và `metrics.json`
-(số tham số, best epoch, loss, ROUGE-L dev/test, ROUGE-L theo độ dài câu, số câu test + hash thứ tự câu tham chiếu, thời gian train,
-git commit, hash dữ liệu / vocabulary, phiên bản Python, PyTorch, CUDA, cuDNN, GPU và các thư viện).
+Mỗi lần chạy ghi vào `outputs/<model>/`: checkpoint, vocabulary, `config.yaml`, `history.csv` (loss, ROUGE-L theo epoch),
+`test_predictions.json`, `test_samples.json` và `metrics.json` (số tham số, best epoch, loss, ROUGE-L dev / test, ROUGE-L theo độ dài câu,
+thời gian train, GPU, git commit).
 
 ## Mô hình
 
@@ -158,15 +115,12 @@ encoder một chiều (Bahdanau gốc dùng BiRNN), decoder khởi tạo bằng 
 
 ## Đánh giá ROUGE-L
 
-Tự cài đặt theo LCS (`src/metrics.py`) vì tokenizer mặc định của `rouge_score` bỏ các ký tự ngoài `a-z0-9`, làm mất chữ tiếng Việt có dấu.
-Câu dịch: greedy decoding, dừng ở `<eos>` (tối đa 200 token), bỏ `<bos>`/`<pad>`. Câu tham chiếu: câu gốc trong file JSON sau khi tokenize
-(không thay từ lạ bằng `<unk>`). Điểm = trung bình ROUGE-L F1 của từng cặp câu (mỗi câu tính một lần).
+Tự cài đặt theo LCS (`src/metrics.py`) vì `rouge_score` mặc định bỏ các ký tự ngoài `a-z0-9`, làm mất chữ tiếng Việt có dấu.
+Câu dịch sinh bằng greedy decoding, dừng ở `<eos>` (tối đa 200 token). Câu tham chiếu là câu gốc sau khi tokenize (không thay từ lạ bằng `<unk>`).
+Điểm = trung bình ROUGE-L F1 của từng câu.
 
-`05_comparison.ipynb` chỉ so sánh khi `validate_results` (`src/experiment.py`) xác nhận: cả 3 là bản train đầy đủ (không phải smoke), siêu tham số và seed
-đúng `configs/base.yaml`, cùng hash dữ liệu và vocabulary, cùng 2.000 câu test với cùng thứ tự câu tham chiếu, và mọi commit đã dùng (lúc bắt đầu
-và lúc kết thúc train của từng bài, code sạch) **tương đương về logic thực nghiệm**: các file quyết định kết quả (`configs/base.yaml`, `src/vocab.py`,
-`src/dataset.py`, `src/metrics.py`, `src/trainer.py`, `src/models/*.py`) giống hệt nhau giữa các commit (đọc bằng `git show`). Các bài vì vậy có thể
-train ở commit khác nhau nếu commit sau chỉ đổi cách tổ chức code / notebook; notebook in bảng commit của từng bài.
+`05_comparison.ipynb` kiểm tra cả 3 bài là bản train đầy đủ, đúng `configs/base.yaml`, cùng dữ liệu và tập test, rồi mới so sánh;
+bảng kết quả ghi commit đã dùng để train từng bài.
 
 ## Những điểm sửa so với code mẫu
 
@@ -181,26 +135,16 @@ train ở commit khác nhau nếu commit sau chỉ đổi cách tổ chức code
 
 ## Tái lập
 
-- Seed 42 cho Python/NumPy/PyTorch, `cudnn.deterministic = True`, DataLoader train có `torch.Generator` riêng; split giữ nguyên.
-- `last.pth` lưu model, optimizer, RNG của Python/NumPy/PyTorch/CUDA và RNG của DataLoader train; ghi bằng atomic save (file tạm + `os.replace`).
-  Chạy tiếp từ checkpoint cho kết quả giống chạy liền mạch (đã kiểm tra trên CPU, xem bên dưới).
-- Trước khi ghi bất kỳ file nào, `run_experiment` kiểm tra checkpoint cũ: khác cấu hình, khác SHA-256 dữ liệu hoặc vocabulary thì dừng, không ghi đè config / vocab cũ.
-- `metrics.json` ghi git commit lúc bắt đầu và lúc kết thúc, hash dữ liệu/vocabulary, phiên bản thư viện và toàn bộ cấu hình.
-- Cùng seed vẫn có thể lệch nhẹ giữa các loại GPU / phiên bản PyTorch / cuDNN.
+- Seed 42 cho Python / NumPy / PyTorch, `cudnn.deterministic = True`, DataLoader train có generator riêng.
+- `last.pth` lưu model, optimizer, trạng thái random và epoch hiện tại, nên train tiếp cho kết quả giống train liền một lần.
+- Khi train tiếp, code kiểm tra checkpoint cùng cấu hình, cùng dữ liệu và vocabulary; khác thì dừng.
+- `metrics.json` ghi git commit, cấu hình và phiên bản thư viện. Cùng seed vẫn có thể lệch nhẹ giữa các loại GPU / phiên bản PyTorch.
 
-## Kiểm thử (máy local: CPU và Apple MPS)
+## Kiểm thử
 
-- 31 unit test đạt: tokenize/vocab, padding, shape và hidden size 256 × 3 lớp, padding không làm đổi kết quả, attention bằng 0 ở vị trí padding,
-  teacher forcing song song khớp vòng lặp từng bước (logits + gradient), ROUGE-L, atomic save, đóng gói / khôi phục checkpoint từ zip và thư mục,
-  train liên tục 3 epoch so với train 1 epoch rồi resume (trọng số giống hệt; test fail nếu bỏ khôi phục RNG của DataLoader hoặc RNG toàn cục),
-  resume trên GPU (tự bỏ qua nếu máy không có GPU), time budget được kiểm tra trước mỗi epoch, lọc notebook (giữ kết quả, bỏ câu trong log,
-  phát hiện câu còn sót), kiểm tra kết quả trước khi so sánh (nhận commit tương đương, từ chối commit khác logic / cấu hình khác / smoke).
-- `checks.py`: overfit 32 cặp câu thật đạt ROUGE-L 1.0 cho cả 3 mô hình; unit + overfit + smoke đạt trên MPS với Luong (bước đo thời gian giới hạn 300 câu).
-- `main.py --limit 64`: chạy liền 3 epoch và chạy 1 epoch rồi resume cho trọng số, history và câu dịch test giống hệt (DataLoader `num_workers=2`).
-- Dừng theo `--time_budget_hours` rồi chạy tiếp; resume bị từ chối khi đổi `batch_size`, `limit` hoặc sửa file dữ liệu, và config / vocab cũ không bị ghi đè.
-- So với commit `7b4011e` (trước khi chuyển phần điều phối vào `src/experiment.py`): cùng lệnh `--limit 64 --max_epochs 2` cho history, metrics,
-  câu dịch test và trọng số best model giống hệt; checkpoint train 1 epoch bằng code cũ, train tiếp bằng code mới cũng giống train liền.
-- Notebook 02, 03 chạy thật bằng kernel Jupyter trên MPS (300 cặp câu, 2 epoch), lọc bằng `clean_notebook.py` đạt; notebook 05 chạy với kết quả từ 2 commit tương đương.
+- 26 unit test: tokenize / vocab, padding, shape và hidden size 256 × 3 lớp, attention bằng 0 ở vị trí padding, teacher forcing song song khớp
+  vòng lặp từng bước, ROUGE-L, lưu / khôi phục checkpoint, train liền 3 epoch so với train 1 epoch rồi train tiếp (trọng số giống hệt).
+- Overfit (`checks.py`): cả 3 mô hình học thuộc 32 cặp câu thật, ROUGE-L 1.0.
 
 Chưa kiểm chứng trên Kaggle GPU.
 
@@ -215,4 +159,4 @@ Chưa chạy trên Kaggle. Sau khi chạy, `05_comparison.ipynb` sinh `results/c
 | Dev ROUGE-L | | | |
 | Test ROUGE-L | | | |
 | Thời gian train | | | |
-| Commit (bắt đầu / kết thúc train) | | | |
+| Commit | | | |

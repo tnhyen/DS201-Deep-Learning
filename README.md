@@ -40,8 +40,7 @@ Code tự chọn thiết bị theo thứ tự CUDA, MPS (Apple Silicon), CPU.
 BTTH3 chạy trên Kaggle (GPU T4) bằng notebook `BTTH3/run_kaggle.ipynb`.
 
 BTTH4 chạy trên Kaggle (GPU T4), mỗi bài một notebook trong `BTTH4/notebooks/` (`02_seq2seq`, `03_bahdanau`, `04_luong`); notebook checkout
-một commit cố định của repo. Kiểm tra trước khi train (unit test, overfit, smoke test) chạy riêng bằng `checks.py`; notebook đã chạy được lọc
-bằng `clean_notebook.py` rồi commit kèm output. Chi tiết trong `BTTH4/README.md`.
+một commit cố định của repo; notebook đã chạy được commit kèm output. Chi tiết trong `BTTH4/README.md`.
 
 ## Dữ liệu
 

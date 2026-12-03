@@ -34,7 +34,3 @@ Sample/
 # secrets
 .env
 kaggle.json
-
-# notebook tải nguyên từ Kaggle (chưa lọc) và output của checks.py
-notebooks/raw/
-outputs_checks/

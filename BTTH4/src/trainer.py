@@ -246,8 +246,6 @@ def fit(
                         "epoch_sec": round(epoch_sec, 1), "elapsed_sec": round(elapsed, 1), "max_gpu_mem_mb": gpu_mem_mb})
         print(f"Epoch {epoch}: train loss {train_loss:.4f} | dev loss {dev['loss']:.4f} | dev ROUGE-L {dev['rouge_l']:.4f} "
               f"| {epoch_sec:.0f}s | GPU mem {gpu_mem_mb} MB")
-        for sample in dev["predictions"][:2]:
-            print(f"  SRC: {sample['source'][:150]}\n  REF: {sample['reference'][:150]}\n  HYP: {sample['hypothesis'][:150]}")
 
         if dev["rouge_l"] > best_score:
             best_score, best_epoch, patience = dev["rouge_l"], epoch, 0
