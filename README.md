@@ -40,9 +40,10 @@ Code tự chọn thiết bị theo thứ tự CUDA, MPS (Apple Silicon), CPU.
 BTTH3 chạy trên Kaggle (GPU T4) bằng notebook `BTTH3/run_kaggle.ipynb`.
 
 BTTH4 chạy trên Kaggle (GPU T4), mỗi bài một notebook trong `BTTH4/notebooks/` (`02_seq2seq`, `03_bahdanau`, `04_luong`); notebook checkout
-một commit cố định của repo, chạy smoke test trước rồi mới train chính thức. Chi tiết trong `BTTH4/README.md`.
+một commit cố định của repo. Kiểm tra trước khi train (unit test, overfit, smoke test) chạy riêng bằng `checks.py`; notebook đã chạy được lọc
+bằng `clean_notebook.py` rồi commit kèm output. Chi tiết trong `BTTH4/README.md`.
 
 ## Dữ liệu
 
 Dữ liệu không đưa lên repo. BTTH2 đọc từ thư mục `Data/` nằm trong thư mục bài thực hành (ví dụ `BTTH2/Data/`), cấu trúc mô tả trong README của từng bài. BTTH3 tự tải dữ liệu trong notebook Kaggle (UIT-VSFC từ Google Drive của đề bài, PhoNER-COVID19 từ GitHub của VinAI).
-BTTH4 dùng small-PhoMT (Google Drive của đề bài), upload thành Kaggle Dataset riêng tư; checkpoint, câu dịch và mọi file chứa câu của PhoMT chỉ lưu ở Kaggle / Drive, repo chỉ giữ số liệu tổng hợp.
+BTTH4 dùng small-PhoMT (Google Drive của đề bài), upload thành Kaggle Dataset riêng tư; checkpoint và file câu dịch đầy đủ chỉ lưu ở Kaggle / Drive; repo giữ số liệu tổng hợp và notebook đã chạy (vài câu dịch minh họa, attention heatmap).
