@@ -53,8 +53,7 @@ BTTH4/
 ├── results/                 # chỉ số liệu tổng hợp: metrics, history, config, biểu đồ (giải nén từ Kaggle)
 ├── main.py                  # chạy 1 bài: train → chọn best theo dev → test
 ├── check_overfit.py         # học thuộc 32 cặp câu thật trước khi train full (không đạt -> exit code 1)
-├── requirements.txt
-└── 24522070.txt             # link GitHub nộp lên courses
+└── requirements.txt
 ```
 
 ## Chạy
