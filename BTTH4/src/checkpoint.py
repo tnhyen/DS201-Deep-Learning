@@ -1,9 +1,8 @@
 """
-    Lưu / đóng gói / khôi phục checkpoint.
-    - atomic save: ghi ra file tạm rồi os.replace, nếu session bị ngắt giữa chừng thì file cũ vẫn nguyên vẹn
-    - checkpoints_<model>.zip: checkpoint + config + vocab + metadata, đủ để train tiếp ở session khác
-    - results_<model>.zip: chỉ số liệu tổng hợp (metrics, history, config, biểu đồ loss/ROUGE-L), không chứa câu
-      nào của PhoMT -> phần duy nhất được push GitHub. Câu dịch, attention heatmap, vocabulary, checkpoint ở Kaggle/Drive.
+    Lưu, đóng gói và khôi phục checkpoint.
+    - atomic save: ghi ra file tạm rồi os.replace, bị ngắt giữa chừng thì file cũ vẫn nguyên
+    - checkpoints_<model>.zip: đủ file để train tiếp ở session khác
+    - results_<model>.zip: chỉ số liệu tổng hợp (metrics, history, config, biểu đồ loss), không có câu nào của PhoMT
 """
 import glob
 import os

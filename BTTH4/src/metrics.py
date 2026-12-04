@@ -39,7 +39,7 @@ LENGTH_BUCKETS = [(1, 10), (11, 20), (21, 30), (31, 40), (41, 60), (61, None)]
 
 
 def rouge_by_length(predictions: list[dict]) -> dict:
-    """ROUGE-L trung bình theo độ dài câu tham chiếu (token), lưu vào metrics.json để so sánh mà không cần file dự đoán đầy đủ."""
+    """ROUGE-L trung bình theo độ dài câu tham chiếu (số token)."""
     result = {}
     for low, high in LENGTH_BUCKETS:
         name = f"{low}-{high}" if high else f">{low - 1}"

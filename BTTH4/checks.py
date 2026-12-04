@@ -1,9 +1,6 @@
 """
-    Kiểm tra trước khi train chính thức:
-    - unit test trong tests/ (vocab, dataset, mô hình, ROUGE-L, checkpoint, resume)
-    - overfit: mỗi mô hình học thuộc 32 cặp câu thật của tập train. Loss phải về gần 0 và ROUGE-L >= ngưỡng,
-      nếu không thì pipeline có lỗi (teacher forcing, mask, decoding, ...)
-    Không đạt thì exit code 1.
+    Kiểm tra trước khi train: chạy unit test trong tests/, sau đó cho mỗi mô hình học thuộc 32 cặp câu train.
+    ROUGE-L trên chính 32 câu đó phải >= ngưỡng, nếu không thì pipeline có lỗi. Không đạt thì exit code 1.
 
     python checks.py --data_dir small-PhoMT
 """

@@ -1,8 +1,7 @@
 """
-    Một lần thí nghiệm, dùng chung cho main.py và notebook:
-    - run_experiment: dữ liệu -> vocabulary -> train (có resume, time budget) -> đánh giá test -> metrics.json
-    - train_on_kaggle: khôi phục checkpoint phiên trước, tính thời gian còn lại của session, đóng gói checkpoint
-    - validate_results: kiểm tra 3 kết quả train cùng cấu hình, cùng dữ liệu trước khi so sánh (notebook 05)
+    - run_experiment: dữ liệu -> vocabulary -> train -> đánh giá test -> metrics.json (main.py và notebook dùng chung)
+    - train_on_kaggle: gọi run_experiment trên Kaggle, có khôi phục và đóng gói checkpoint
+    - validate_results: kiểm tra 3 kết quả cùng cấu hình, cùng dữ liệu trước khi so sánh (notebook 05)
 """
 import hashlib
 import json
@@ -26,6 +25,7 @@ from .vocab import PAD_IDX, Vocab
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "configs", "base.yaml")
 N_TEST_SAMPLES = 10   # câu dịch minh họa lưu trong test_samples.json
+
 
 def write_json(obj, path: str):
     atomic_write_text(json.dumps(obj, ensure_ascii=False, indent=2), path)
@@ -200,9 +200,8 @@ def train_on_kaggle(
         safety_margin_hours: float = 1.0
     ) -> dict:
     '''
-        - old_checkpoint: thư mục / checkpoints_<model>.zip của phiên trước -> train tiếp (hoặc chỉ đánh giá lại nếu đã train xong)
-        - time budget = giới hạn session - dự phòng (đánh giá test, đóng gói, Kaggle lưu output) - thời gian đã dùng
-        - luôn đóng gói checkpoints_<model>.zip, kể cả khi train lỗi giữa chừng
+        old_checkpoint: thư mục hoặc checkpoints_<model>.zip của phiên trước, để trống khi train mới.
+        Thời gian train còn lại = giới hạn session - dự phòng - thời gian đã dùng. Luôn đóng gói checkpoints_<model>.zip.
     '''
     run_dir = os.path.join(work_dir, "outputs", model_name)
     if old_checkpoint and not os.path.exists(os.path.join(run_dir, "last.pth")):
@@ -221,8 +220,8 @@ def train_on_kaggle(
 
 def validate_results(metrics: dict[str, dict], config_path: str = CONFIG_PATH, expected_test_sentences: int = 2000) -> list[dict]:
     '''
-        Chỉ so sánh khi các mô hình đều là bản train đầy đủ (không phải --limit), đúng cấu hình configs/base.yaml,
-        cùng dữ liệu, cùng vocabulary và cùng tập test. Trả về bảng commit đã dùng để train từng mô hình.
+        Chỉ so sánh khi các mô hình đều train đầy đủ, đúng configs/base.yaml, cùng dữ liệu, vocabulary và tập test.
+        Trả về commit đã dùng để train từng mô hình.
     '''
     base = load_config(config_path)
     expected_config = {"data": {k: v for k, v in base["data"].items() if k != "data_dir"},

@@ -51,7 +51,7 @@ class TestModels(unittest.TestCase):
                 self.assertTrue(torch.allclose(batched, single, atol=1e-5))
 
     def test_parallel_teacher_forcing_matches_stepwise(self):
-        # Đối chiếu bản vectorize với vòng lặp từng bước (implementation cũ) khi tắt dropout: logits và gradient
+        # decode_parallel phải cho logits và gradient giống decode_stepwise khi tắt dropout
         src, lengths, tgt = make_batch()
         for name, score in [("seq2seq", "dot"), ("luong", "dot"), ("luong", "general")]:
             with self.subTest(model=name, score=score):

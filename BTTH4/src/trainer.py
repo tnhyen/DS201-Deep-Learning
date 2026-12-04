@@ -63,7 +63,7 @@ def evaluate(
     ) -> dict:
     '''
         loss: teacher forcing trên tập đánh giá
-        rouge_l: greedy decoding, so với câu tham chiếu gốc (đã tokenize, không thay <unk>)
+        rouge_l: greedy decoding, trung bình ROUGE-L F1 từng câu so với câu tham chiếu gốc (không thay <unk>)
     '''
     model.eval()
     total_loss, total_tokens = 0.0, 0
@@ -91,7 +91,6 @@ def evaluate(
                 "rouge_l": rouge_l(hypothesis, reference)["f1"]
             })
 
-    # ROUGE-L từng câu đã tính ở trên, điểm của tập = trung bình
     score = sum(p["rouge_l"] for p in predictions) / len(predictions)
     return {"loss": total_loss / total_tokens, "rouge_l": score, "predictions": predictions}
 
@@ -142,17 +141,15 @@ def save_history(history: list[dict], path: str):
 
 
 def comparable_config(config: dict) -> dict:
-    # Được phép đổi các tham số này khi chạy tiếp (ví dụ tăng max_epochs), không ảnh hưởng mô hình đang train
+    # các tham số được phép đổi khi train tiếp, không ảnh hưởng mô hình
     ignored = {"max_epochs", "num_workers", "eval_batch_size"}
     return {**config, "train": {k: v for k, v in config["train"].items() if k not in ignored}}
 
 
 def load_resume_checkpoint(run_dir: str, run_config: dict, fingerprint: dict, device: torch.device) -> dict | None:
     '''
-        Kiểm tra checkpoint cũ trong run_dir TRƯỚC khi ghi bất kỳ file nào:
-        - không có artifact nào -> None (train mới)
-        - có artifact nhưng thiếu last.pth / best.pth -> lỗi, tránh ghi đè kết quả cũ
-        - last.pth khác cấu hình, khác hash dữ liệu / vocabulary -> lỗi
+        Trả về last.pth để train tiếp, None nếu run_dir trống.
+        Báo lỗi nếu thiếu last.pth / best.pth hoặc checkpoint khác cấu hình, dữ liệu, vocabulary.
     '''
     last_path = os.path.join(run_dir, "last.pth")
     existing = [name for name in RUN_ARTIFACTS if os.path.exists(os.path.join(run_dir, name))]
@@ -195,14 +192,9 @@ def fit(
         deadline: float | None = None
     ) -> dict:
     '''
-        - chọn best model theo ROUGE-L trên dev, lưu best.pth
-        - lưu last.pth cuối mỗi epoch (atomic) gồm model, optimizer, RNG Python/NumPy/PyTorch/CUDA
-          và RNG của train DataLoader, để chạy tiếp cho kết quả giống chạy liền mạch
-        - early stopping khi dev ROUGE-L không tăng sau `patience` epoch
-        - deadline (time.time()): trước MỖI epoch, nếu thời điểm hiện tại + 1.2 x epoch lâu nhất đã đo
-          vượt deadline thì không bắt đầu epoch mới, trả về completed=False. Khoảng dự phòng cho đánh giá test,
-          đóng gói và lưu output nằm ngoài deadline (do nơi gọi trừ ra). Mọi file cần để chạy tiếp đã được ghi
-          (atomic) ở cuối epoch trước, nên không phụ thuộc vào việc chương trình được kết thúc êm.
+        - chọn best model theo ROUGE-L trên dev (best.pth), early stopping sau `patience` epoch không tăng
+        - cuối mỗi epoch lưu last.pth (model, optimizer, trạng thái random) để train tiếp cho kết quả như train liền
+        - deadline: không đủ thời gian cho thêm 1 epoch thì dừng, trả về completed=False
     '''
     best_path = os.path.join(output_dir, "best.pth")
     last_path = os.path.join(output_dir, "last.pth")
