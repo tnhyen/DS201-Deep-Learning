@@ -51,7 +51,7 @@ BTTH4/
 │   ├── 04_luong.ipynb           # Bài 3
 │   └── 05_comparison.ipynb      # so sánh 3 bài
 ├── tests/                   # unit test
-├── results/                 # metrics, history, biểu đồ của từng bài (tải từ Kaggle)
+├── results/                 # metrics.json, history.csv của từng bài (tải từ Kaggle), bảng và biểu đồ so sánh
 ├── main.py                  # chạy 1 bài bằng dòng lệnh
 ├── checks.py                # unit test + overfit 32 cặp câu trước khi train
 └── requirements.txt
@@ -67,7 +67,7 @@ Notebook 02–04 có cùng bố cục: giới thiệu mô hình → chuẩn bị
 1. Upload 3 file small-PhoMT thành Kaggle Dataset (riêng tư).
 2. Import notebook `02_seq2seq` / `03_bahdanau` / `04_luong`, bật **GPU T4** và **Internet**, *Add Input* dataset ở bước 1.
 3. Chạy bằng *Save Version → Save & Run All*. Notebook clone code về đúng commit `GIT_COMMIT` ở ô đầu tiên.
-4. Tải `results_<model>.zip` về, giải nén vào `results/<model>/`. Tải notebook đã chạy (có output) về thay cho notebook trong `notebooks/`,
+4. Tải `results_<model>.zip` về, giải nén `metrics.json` và `history.csv` vào `results/<model>/`. Tải notebook đã chạy (có output) về thay cho notebook trong `notebooks/`,
    xem lại output trước khi push. Khi có đủ 3 bài thì chạy `05_comparison.ipynb`.
 
 **Train tiếp khi hết giờ.** Một session Kaggle tối đa 12 giờ. Checkpoint (`last.pth`, `best.pth`) được lưu sau mỗi epoch; trước mỗi epoch, nếu
@@ -146,17 +146,43 @@ bảng kết quả ghi commit đã dùng để train từng bài.
   vòng lặp từng bước, ROUGE-L, lưu / khôi phục checkpoint, train liền 3 epoch so với train 1 epoch rồi train tiếp (trọng số giống hệt).
 - Overfit (`checks.py`): cả 3 mô hình học thuộc 32 cặp câu thật, ROUGE-L 1.0.
 
-Chưa kiểm chứng trên Kaggle GPU.
-
 ## Kết quả thực nghiệm
 
-Chưa chạy trên Kaggle. Sau khi chạy, `05_comparison.ipynb` sinh `results/comparison.csv` và các biểu đồ trong `results/figures/`.
+Cả 3 bài train trên Kaggle (Tesla T4) ở cùng commit `dec24da`, cùng `configs/base.yaml`, đánh giá trên 2.000 câu test.
+Notebook 02–04 giữ nguyên output khi chạy trên Kaggle; `results/<model>/` chỉ giữ `metrics.json` và `history.csv`;
+`05_comparison.ipynb` sinh `results/comparison.csv`, `results/figures/comparison_history.png` và `results/figures/rouge_by_length.png`.
 
 | | Seq2Seq | Bahdanau | Luong |
 | --- | --- | --- | --- |
-| Số tham số | | | |
-| Best epoch | | | |
-| Dev ROUGE-L | | | |
-| Test ROUGE-L | | | |
-| Thời gian train | | | |
-| Commit | | | |
+| Số tham số | 11.057.110 | 13.209.558 (+19,5%) | 11.188.182 (+1,19%) |
+| Best epoch / số epoch đã train | 17 / 22 (early stopping) | 30 / 30 | 29 / 30 |
+| Dev ROUGE-L | 0.2336 | 0.3528 | 0.3894 |
+| Test ROUGE-L | 0.2397 | 0.3616 (+50,9%) | **0.4018** (+67,6%) |
+| Thời gian train | 8,8 phút | 77,7 phút | 12,7 phút |
+| Commit | `dec24da` | `dec24da` | `dec24da` |
+
+Phần trăm tính so với Seq2Seq.
+
+Test ROUGE-L theo độ dài câu tham chiếu (token):
+
+| Độ dài | Số câu | Seq2Seq | Bahdanau | Luong | Luong so với Seq2Seq |
+| --- | --- | --- | --- | --- | --- |
+| 1–10 | 188 | 0.3551 | 0.4699 | 0.4946 | +0.140 (+39%) |
+| 11–20 | 539 | 0.2717 | 0.3956 | 0.4395 | +0.168 (+62%) |
+| 21–30 | 507 | 0.2249 | 0.3529 | 0.3944 | +0.170 (+75%) |
+| 31–40 | 344 | 0.2049 | 0.3202 | 0.3588 | +0.154 (+75%) |
+| 41–60 | 325 | 0.1974 | 0.3222 | 0.3627 | +0.165 (+84%) |
+| > 60 | 97 | 0.1815 | 0.2874 | 0.3339 | +0.152 (+84%) |
+
+Nhận xét:
+
+- Luong tốt nhất: test ROUGE-L tăng khoảng 67,6% so với Seq2Seq, trong khi số tham số chỉ tăng khoảng 1,19% và thời gian train gần như không đổi.
+  Bahdanau cũng tăng rõ (+50,9%) nhưng thêm khoảng 2,15 triệu tham số và train lâu hơn Luong khoảng 6 lần, vì decoder phải chạy từng bước.
+- Câu càng dài thì cả 3 mô hình càng kém, nhưng Seq2Seq giảm mạnh nhất (khoảng −49% từ nhóm 1–10 đến nhóm > 60, Luong khoảng −32%).
+  Mức tăng tuyệt đối của Luong khá đều ở mọi nhóm (0.14–0.17); mức tăng tương đối lớn hơn ở câu dài chủ yếu vì Seq2Seq có điểm nền thấp.
+  Nhóm > 60 token chỉ có 97 câu nên kết quả ở nhóm này kém tin cậy hơn.
+- Bahdanau và Luong có best epoch ở cuối (30 và 29), dev ROUGE-L vẫn còn nhích nhẹ, nhưng giữ nguyên tối đa 30 epoch để so sánh công bằng.
+- Ở cả 3 mô hình, dev loss thấp nhất khoảng epoch 10–13 rồi tăng lại trong khi dev ROUGE-L vẫn tăng; model được chọn theo dev ROUGE-L.
+- Attention heatmap phần lớn gần đường chéo, nhưng gióng đúng vị trí không có nghĩa là dịch đúng, ví dụ "storms" → "bí ẩn" (Luong).
+
+Phân tích chi tiết trong phần Nhận xét của từng notebook và `05_comparison.ipynb`.

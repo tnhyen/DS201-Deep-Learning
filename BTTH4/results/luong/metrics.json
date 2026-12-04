@@ -1,0 +1,102 @@
+{
+  "model": "luong",
+  "run_type": "full",
+  "num_parameters": 11188182,
+  "best_epoch": 29,
+  "epochs_trained": 30,
+  "train_loss": 1.8229955618681648,
+  "dev_loss": 4.500355937856291,
+  "dev_rouge_l": 0.3894057995175236,
+  "test_loss": 4.171695161037485,
+  "test_rouge_l": 0.40177347856401646,
+  "test_rouge_l_by_length": {
+    "1-10": {
+      "n": 188,
+      "rouge_l": 0.494576201048164
+    },
+    "11-20": {
+      "n": 539,
+      "rouge_l": 0.4395382694867025
+    },
+    "21-30": {
+      "n": 507,
+      "rouge_l": 0.394416692135201
+    },
+    "31-40": {
+      "n": 344,
+      "rouge_l": 0.3587997883478342
+    },
+    "41-60": {
+      "n": 325,
+      "rouge_l": 0.3626741035430791
+    },
+    ">60": {
+      "n": 97,
+      "rouge_l": 0.3339178383705443
+    }
+  },
+  "num_test_sentences": 2000,
+  "test_references_sha256": "dd075ccaa9593dae5609811954b47c6881870ac2d8dc3740c281029a4c2a1f4f",
+  "train_time_sec": 764.6,
+  "max_epoch_sec": 27.8,
+  "max_gpu_mem_mb": 814,
+  "src_vocab_size": 17089,
+  "tgt_vocab_size": 6870,
+  "git_commit": "dec24da252c41b0475b522e036c688f521cdb472",
+  "git_commit_at_start": "dec24da252c41b0475b522e036c688f521cdb472",
+  "fingerprint": {
+    "data_sha256": {
+      "train": "f643c83f1ce3c9781eb5e03ed3ea56406abd4d877fde965d60c0a213d3906cba",
+      "dev": "fceab11b93c92167887c90f22ccc2f08c9ac8cb1c7786decc544ae90de1c23f9",
+      "test": "1c63903af344ead37b85e2a51487e71bf44c0ceed7797b5979a9551282d83d1a"
+    },
+    "src_vocab_sha256": "17b6adbc2444bf678851f205badeacfacec8d6d2e6e8be0290f0b301c5b24138",
+    "tgt_vocab_sha256": "9aec06885f4dfa9950a86f0445790d97f874311e3499921e1a15365cc000f0c7",
+    "limit": null
+  },
+  "versions": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "cudnn": 92700,
+    "gpu": "Tesla T4",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.0",
+    "pyyaml": "6.0.3",
+    "tqdm": "4.67.3"
+  },
+  "config": {
+    "model_name": "luong",
+    "limit": null,
+    "seed": 42,
+    "data": {
+      "train_file": "small-train.json",
+      "dev_file": "small-dev.json",
+      "test_file": "small-test.json",
+      "src_language": "english",
+      "tgt_language": "vietnamese",
+      "max_train_len": 100,
+      "min_freq": 1
+    },
+    "model": {
+      "embedding_dim": 256,
+      "hidden_size": 256,
+      "num_layers": 3,
+      "dropout": 0.1,
+      "luong_score": "dot"
+    },
+    "train": {
+      "batch_size": 32,
+      "eval_batch_size": 64,
+      "learning_rate": 0.001,
+      "max_epochs": 30,
+      "patience": 5,
+      "grad_clip": 1.0,
+      "teacher_forcing_ratio": 1.0,
+      "max_decode_len": 200,
+      "num_workers": 2
+    }
+  }
+}
